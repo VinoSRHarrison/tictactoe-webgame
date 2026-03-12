@@ -1,0 +1,134 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Tic Tac Toe Multiplayer</title>
+    <link rel="stylesheet" href="style.css">
+    <script src="/socket.io/socket.io.js"></script>
+</head>
+
+<body>
+    <!-- Theme Toggle -->
+    <button class="theme-toggle-btn" id="theme-toggle-btn">☀ Light</button>
+
+    <!-- Auth / Profile Bar -->
+    <div class="auth-bar" id="auth-bar">
+        <span id="welcome-msg" style="display:none; margin-right: 15px;"></span>
+        <button id="btn-show-login" class="secondary-btn small-btn">Login / Register</button>
+        <button id="btn-logout" class="secondary-btn small-btn" style="display:none;">Logout</button>
+    </div>
+
+    <!-- MAIN MENU -->
+    <div class="container" id="menu-container">
+        <h1>Tic Tac Toe</h1>
+        <div class="menu-panels">
+            <button class="primary-btn menu-btn" id="btn-local-pvp">Local PvP (Same Device)</button>
+            <button class="primary-btn menu-btn" id="btn-local-ai">Play vs AI (Offline)</button>
+            <button class="primary-btn menu-btn" id="btn-online-mp">Online Multiplayer</button>
+        </div>
+        
+        <!-- Multiplayer Sub-menu -->
+        <div class="mp-menu" id="mp-menu" style="display:none; margin-top: 2rem; background: var(--panel-bg); padding: 2rem; border-radius:15px;">
+            <h3 style="margin-bottom: 1rem;">Online Multiplayer</h3>
+            <p id="mp-auth-warning" style="color: #f87171; margin-bottom: 1rem; display:none;">You must be logged in to play online.</p>
+            <div id="mp-controls" style="display:none; flex-direction:column; gap:1rem;">
+                <input type="text" id="room-input" placeholder="Enter Room Code" class="input-field" />
+                <div style="display:flex; gap: 1rem;">
+                    <button id="btn-create-room" class="primary-btn">Create Room</button>
+                    <button id="btn-join-room" class="secondary-btn">Join Room</button>
+                </div>
+                <div id="mp-status" style="margin-top: 1rem; font-weight: bold; color: var(--x-color);"></div>
+            </div>
+        </div>
+    </div>
+
+    <!-- GAME BOARD UI -->
+    <div class="container" id="game-container" style="display:none;">
+        <h1>Tic Tac Toe</h1>
+
+        <div class="panels">
+            <!-- Left panel: Settings & Stats -->
+            <div class="settings-panel">
+                <button id="btn-back-menu" class="secondary-btn" style="margin-bottom: 1.5rem;">← Back to Menu</button>
+                
+                <h2 id="current-mode-title">Local PvP</h2>
+                
+                <div class="setting-group" id="turn-selection-group" style="display: none;">
+                    <label>Play As (AI Mode):</label>
+                    <div class="toggle-buttons">
+                        <button id="turn-first" class="active">First (X)</button>
+                        <button id="turn-second">Second (O)</button>
+                    </div>
+                </div>
+
+                <div class="setting-group" id="difficulty-group" style="display: none;">
+                    <label>AI Difficulty:</label>
+                    <div class="toggle-buttons">
+                        <button id="diff-easy">Easy</button>
+                        <button id="diff-hard" class="active">Hard</button>
+                    </div>
+                </div>
+
+                <div class="scoreboard" style="margin-top:2rem;">
+                    <div class="score-card x-score">
+                        <span class="label" id="label-x">Player X</span>
+                        <span class="score" id="score-x">0</span>
+                    </div>
+                    <div class="score-card draw-score">
+                        <span class="label">Draws</span>
+                        <span class="score" id="score-draw">0</span>
+                    </div>
+                    <div class="score-card o-score">
+                        <span class="label" id="label-o">Player O</span>
+                        <span class="score" id="score-o">0</span>
+                    </div>
+                </div>
+
+                <button id="reset-scores-btn" class="secondary-btn">Reset Local Scores</button>
+            </div>
+
+            <!-- Right panel: Game -->
+            <div class="game-panel">
+                <div class="status" id="status-message">Player X's Turn</div>
+
+                <div class="board" id="board">
+                    <div class="cell" data-index="0"></div>
+                    <div class="cell" data-index="1"></div>
+                    <div class="cell" data-index="2"></div>
+                    <div class="cell" data-index="3"></div>
+                    <div class="cell" data-index="4"></div>
+                    <div class="cell" data-index="5"></div>
+                    <div class="cell" data-index="6"></div>
+                    <div class="cell" data-index="7"></div>
+                    <div class="cell" data-index="8"></div>
+                </div>
+
+                <button id="restart-btn" class="primary-btn">Restart Match</button>
+                <div id="mp-sync-warning" style="display:none; color: var(--text-muted); font-size:0.8rem; text-align:center; margin-top:0.5rem;">Waiting for opponent to restart...</div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Auth Modal -->
+    <div id="auth-modal" class="modal-overlay" style="display:none;">
+        <div class="modal-content">
+            <h2 id="auth-title">Login / Register</h2>
+            <p style="margin-bottom:1rem; font-size:0.9rem; color:var(--text-muted);">Enter an existing username/password to login, or a new pair to auto-register.</p>
+            
+            <input type="text" id="auth-username" placeholder="Username" class="input-field" style="margin-bottom:0.8rem;"/>
+            <input type="password" id="auth-password" placeholder="Password" class="input-field" style="margin-bottom:1rem;"/>
+            
+            <div style="display:flex; gap:1rem;">
+                <button id="submit-login" class="primary-btn">Login</button>
+                <button id="submit-register" class="primary-btn" style="background:var(--x-color);">Register</button>
+            </div>
+            <button id="close-modal" class="secondary-btn" style="margin-top:1rem;">Cancel</button>
+            <div id="auth-error" style="color:#f87171; margin-top:1rem; font-weight:bold;"></div>
+        </div>
+    </div>
+
+    <script type="module" src="main.js"></script>
+</body>
+</html>
